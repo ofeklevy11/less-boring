@@ -40,6 +40,7 @@ else if (cmd === 'update') {
 }
 else if (cmd === 'uninstall') console.log(`Delete these folders to remove everything. Your decks stay in ${root()}\n  ${[HOME, path.join(os.homedir(), '.claude/skills/less-boring'), path.join(os.homedir(), '.agents/skills/less-boring')].filter(d => fs.existsSync(d)).join('\n  ')}`);
 else if (cmd === 'doctor') {
+  process.env.LESS_BORING_FAST = '1';
   let bad = 0; const line = (ok, t, x = '') => { if (!ok) bad++; console.log(`${ok ? 'OK  ' : 'FAIL'} ${t}${x ? ': ' + x : ''}`); }, last = r => (r.out || '').trim().split(/\r?\n/).slice(-3).join(' | ').slice(0, 400), q = { quiet: true };
   line(fs.existsSync(path.join(root(), 'node_modules/three')), '3D engine'); line(fs.existsSync(PY), 'Python'); line(!quiet(FF, ['-version']).status, 'ffmpeg');
   const name = '_doctor-' + process.pid, d = path.join(root(), name);
