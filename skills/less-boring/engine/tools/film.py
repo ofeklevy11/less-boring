@@ -4,9 +4,10 @@ sys.path.insert(0, str(pathlib.Path(__file__).parent)); from shot import *
 A = sys.argv; opt = lambda k, d: A[A.index(k) + 1] if k in A else d
 deck, out, speed, hold, FPS = A[1], A[2], float(opt('--speed', 1.3)), float(opt('--hold', .8)), 30; a, b_ = (opt('--only', '0:999') + ':').split(':')[:2]
 HIDE = 0x08000000 if sys.platform == 'win32' else 0
-ff = subprocess.Popen(['ffmpeg', '-y', '-loglevel', 'error', '-f', 'image2pipe', '-framerate', str(FPS), '-c:v', 'mjpeg', '-i', '-', '-c:v', 'libx264', '-preset', 'medium', '-crf', '20', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', out], stdin=subprocess.PIPE, creationflags=HIDE); N = 0
+N = 0
 with sync_playwright() as p:
     b, pg, errs = open_deck(p, deck); sc = scenes(pg); last = min(len(sc) - 1, int(b_)); pg.evaluate(f'DECK.go({int(a)},0,false,true)')
+    ff = subprocess.Popen(['ffmpeg', '-y', '-loglevel', 'error', '-f', 'image2pipe', '-framerate', str(FPS), '-c:v', 'mjpeg', '-i', '-', '-c:v', 'libx264', '-preset', 'medium', '-crf', '20', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', out], stdin=subprocess.PIPE, creationflags=HIDE)
     for i in range(len(sc)): pg.evaluate(f'DECK.inst({i})')
     pg.wait_for_timeout(1500)
     def play(sec):

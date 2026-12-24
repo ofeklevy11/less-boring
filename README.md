@@ -103,6 +103,10 @@ F למסך מלא, N להערות, חצים להתקדמות.
 
 הפקודה נמצאת ב`~/.less-boring/bin/lb`.
 
+## רישיון
+
+MIT. מותר להשתמש, לשנות ולשתף, גם בעבודה.
+
 ## מאת
 
 אופק לוי, [ofekai.co.il](https://ofekai.co.il)
@@ -122,5 +126,7 @@ Install this skill with all the tools it needs: https://github.com/ofeklevy11/le
 ```
 
 One command installs the skill and a private set of tools (Node, Python, test browser, ffmpeg, local speech to text) into your user folder. No admin rights, no PATH changes. Details: [INSTALL.md](INSTALL.md).
+
+The skill is under the [MIT license](LICENSE). Tests and their last results: [tests](tests).
 
 Three.js, esbuild, Simple Icons, Heebo, Rubik, Playwright, FFmpeg and the ivrit.ai speech model are downloaded from their own sources under their own licenses. Brand marks belong to their owners.

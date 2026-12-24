@@ -1,7 +1,6 @@
 name: install
 on:
   push:
-  pull_request:
   workflow_dispatch:
 permissions:
   contents: read
@@ -11,27 +10,34 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { os: windows-latest, voice: --no-voice }
-          - { os: macos-latest, voice: '' }
-          - { os: macos-15-intel, voice: --no-voice }
-          - { os: ubuntu-latest, voice: --no-voice }
+          - { os: windows-latest, name: windows }
+          - { os: macos-latest, name: mac-apple }
+          - { os: macos-15-intel, name: mac-intel }
+          - { os: ubuntu-latest, name: linux }
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 45
+    timeout-minutes: 90
+    env:
+      LESS_BORING_REF: ${{ github.sha }}
     steps:
-      - uses: actions/checkout@v4
-      - name: system libraries for the browser
-        if: runner.os == 'Linux'
-        run: sudo npx -y playwright install-deps chromium
-      - name: install (Windows)
+      - name: Codex is on this computer too
+        shell: bash
+        run: mkdir -p "$HOME/.claude" "$HOME/.codex"
+      - name: the one line command (Windows)
         if: runner.os == 'Windows'
         shell: powershell
-        run: .\install.ps1 ${{ matrix.voice }}
-      - name: install (macOS, Linux)
+        run: |
+          irm https://raw.githubusercontent.com/${{ github.repository }}/${{ github.sha }}/install.ps1 | iex
+          exit $LASTEXITCODE
+      - name: the one line command (macOS, Linux)
         if: runner.os != 'Windows'
-        run: sh install.sh ${{ matrix.voice }}
-      - name: second run has nothing left to do
         shell: bash
-        run: '"$HOME/.less-boring/bin/lb" setup ${{ matrix.voice }} | tee again.txt && [ "$(grep -c ": ready" again.txt)" -ge 5 ]'
-      - name: the example deck builds
+        run: curl -fsSL https://raw.githubusercontent.com/${{ github.repository }}/${{ github.sha }}/install.sh | sh
+      - uses: actions/checkout@v4
+      - name: tests
         shell: bash
-        run: '"$HOME/.less-boring/bin/lb" demo --no-open'
+        run: node tests/run.mjs --update --name ${{ matrix.name }} --commit "${GITHUB_SHA::7}"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ${{ matrix.name }}
+          path: tests/results/${{ matrix.name }}.*
