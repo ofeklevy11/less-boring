@@ -97,32 +97,34 @@ with sync_playwright() as p:
     for i in range(len(modes) - 2):
         if modes[i] == modes[i + 1] == modes[i + 2]: warn(f'slides {i + 2} to {i + 4}: three times the same transition ({modes[i]})')
     if N > 3 and 'dull' not in next(iter(heroes), ''): warn('the deck does not open on a dull slide')
-    b.close()
-    # like a presenter: forward, back, fast fingers, speed
-    b = p.chromium.launch(headless=True, args=GPU + ['--mute-audio']); pg = b.new_page(viewport={'width': 1920, 'height': 1080}); pg.on('console', lambda m: errs.append(m.type + ': ' + m.text[:400]) if m.type == 'error' else None); pg.on('pageerror', lambda e: errs.append('PAGE ' + str(e)[:600])); pg.on('request', lambda r: net.append(r.url[:120]) if not r.url.startswith(('file:', 'data:', 'blob:')) else None)
-    t0 = time.time(); pg.goto(url); pg.wait_for_function("document.getElementById('load').hidden", timeout=90000); first = time.time() - t0; pg.wait_for_function('window.WARM', timeout=180000); ok(f'first slide after {first:.1f}s, everything ready after {time.time() - t0:.1f}s')
-    he = pg.evaluate("DECK.cfg.lang!=='en'"); FW, BK = ('ArrowLeft', 'ArrowRight') if he else ('ArrowRight', 'ArrowLeft'); st = lambda: pg.evaluate('[DECK.cur().i,DECK.cur().beat]'); seen = lambda: pg.evaluate("[...document.querySelectorAll('.scene')].filter(e=>e.style.display!=='none'&&e.style.visibility!=='hidden').map(e=>e.id)")
-    pg.evaluate("()=>{window.FT=[];let l=performance.now();const f=n=>{if(DECK.cur())FT.push([n-l,DECK.cur().i]);l=n;requestAnimationFrame(f)};requestAnimationFrame(f)}"); order = [[i, j] for i, s in enumerate(sc) for j in range(len(s['beats']))]
-    pg.keyboard.press('Home'); pg.wait_for_timeout(200)
-    for k, e in enumerate(order):
-        if st() != e and sc[max(0, e[0])]['beats'] and any(x['auto'] for s in sc for x in s['beats']): pass
-        elif st() != e: fail(f'forward: expected slide {e[0] + 1} press {e[1] + 1}, got {st()}'); break
-        en = sc[e[0]]['enter'] or {}; pg.wait_for_timeout(int(((1.2 if quick else min(4, sc[e[0]]['beats'][e[1]]['dur'])) + (en.get('dur', 0) if e[1] == 0 and e[0] else 0)) * 1000) + 250)
-        if len(seen()) != 1: fail(f'slide {e[0] + 1}: another slide is still on screen {seen()}')
-        if k < len(order) - 1:
-            for _ in range(5):
-                pg.keyboard.press(FW); pg.wait_for_timeout(120)
-                if st() != e: break
-                pg.wait_for_timeout(900)
-    T = pg.evaluate('FT'); pg.keyboard.press('End'); pg.wait_for_timeout(300)
-    for _ in range(len(order) + 2): pg.keyboard.press(BK); pg.wait_for_timeout(90); (len(seen()) == 1) or fail(f'back: two slides on screen {seen()}')
-    (ok if st() == [0, 0] else fail)(f'back to the start: {st()}')
-    for _ in range(len(order) * 4): pg.keyboard.press(FW); pg.wait_for_timeout(35)
-    pg.wait_for_timeout(1500); (ok if st() == order[-1] and len(seen()) == 1 else fail)(f'fast fingers end on {st()}, on screen {seen()}')
-    for i, s in enumerate(sc):
-        v = sorted(x[0] for x in T if x[1] == i)
-        if len(v) > 20: fps = 1000 * len(v) / sum(v); p95 = v[int(len(v) * .95)]; (ok if fps > 44 and p95 < 45 else warn)(f'slide {i + 1} {s["id"]}: {fps:.0f} fps, 95% of frames under {p95:.0f} ms')
-    (ok if pg.evaluate('DECK.q()') > .85 else warn)(f'picture quality kept at {pg.evaluate("DECK.q()"):.2f}'); b.close()
+    gpu = pg.evaluate("(()=>{const g=document.createElement('canvas').getContext('webgl2'),e=g&&g.getExtension('WEBGL_debug_renderer_info');return e?g.getParameter(e.UNMASKED_RENDERER_WEBGL):''})()"); b.close()
+    if any(k in gpu.lower() for k in ('swiftshader', 'llvmpipe', 'basic render')): warn('this computer draws without a graphics card, so the live run (speed, back and forth, fast presses) was not tested. run the gate on the computer that presents')
+    else:
+        # like a presenter: forward, back, fast fingers, speed
+        b = p.chromium.launch(headless=True, args=GPU + ['--mute-audio']); pg = b.new_page(viewport={'width': 1920, 'height': 1080}); pg.on('console', lambda m: errs.append(m.type + ': ' + m.text[:400]) if m.type == 'error' else None); pg.on('pageerror', lambda e: errs.append('PAGE ' + str(e)[:600])); pg.on('request', lambda r: net.append(r.url[:120]) if not r.url.startswith(('file:', 'data:', 'blob:')) else None)
+        t0 = time.time(); pg.goto(url); pg.wait_for_function("document.getElementById('load').hidden", timeout=90000); first = time.time() - t0; pg.wait_for_function('window.WARM', timeout=180000); ok(f'first slide after {first:.1f}s, everything ready after {time.time() - t0:.1f}s')
+        he = pg.evaluate("DECK.cfg.lang!=='en'"); FW, BK = ('ArrowLeft', 'ArrowRight') if he else ('ArrowRight', 'ArrowLeft'); st = lambda: pg.evaluate('[DECK.cur().i,DECK.cur().beat]'); seen = lambda: pg.evaluate("[...document.querySelectorAll('.scene')].filter(e=>e.style.display!=='none'&&e.style.visibility!=='hidden').map(e=>e.id)")
+        pg.evaluate("()=>{window.FT=[];let l=performance.now();const f=n=>{if(DECK.cur())FT.push([n-l,DECK.cur().i]);l=n;requestAnimationFrame(f)};requestAnimationFrame(f)}"); order = [[i, j] for i, s in enumerate(sc) for j in range(len(s['beats']))]
+        pg.keyboard.press('Home'); pg.wait_for_timeout(200)
+        for k, e in enumerate(order):
+            if st() != e and sc[max(0, e[0])]['beats'] and any(x['auto'] for s in sc for x in s['beats']): pass
+            elif st() != e: fail(f'forward: expected slide {e[0] + 1} press {e[1] + 1}, got {st()}'); break
+            en = sc[e[0]]['enter'] or {}; pg.wait_for_timeout(int(((1.2 if quick else min(4, sc[e[0]]['beats'][e[1]]['dur'])) + (en.get('dur', 0) if e[1] == 0 and e[0] else 0)) * 1000) + 250)
+            if len(seen()) != 1: fail(f'slide {e[0] + 1}: another slide is still on screen {seen()}')
+            if k < len(order) - 1:
+                for _ in range(5):
+                    pg.keyboard.press(FW); pg.wait_for_timeout(120)
+                    if st() != e: break
+                    pg.wait_for_timeout(900)
+        T = pg.evaluate('FT'); pg.keyboard.press('End'); pg.wait_for_timeout(300)
+        for _ in range(len(order) + 2): pg.keyboard.press(BK); pg.wait_for_timeout(90); (len(seen()) == 1) or fail(f'back: two slides on screen {seen()}')
+        (ok if st() == [0, 0] else fail)(f'back to the start: {st()}')
+        for _ in range(len(order) * 4): pg.keyboard.press(FW); pg.wait_for_timeout(35)
+        pg.wait_for_timeout(1500); (ok if st() == order[-1] and len(seen()) == 1 else fail)(f'fast fingers end on {st()}, on screen {seen()}')
+        for i, s in enumerate(sc):
+            v = sorted(x[0] for x in T if x[1] == i)
+            if len(v) > 20: fps = 1000 * len(v) / sum(v); p95 = v[int(len(v) * .95)]; (ok if fps > 44 and p95 < 45 else warn)(f'slide {i + 1} {s["id"]}: {fps:.0f} fps, 95% of frames under {p95:.0f} ms')
+        (ok if pg.evaluate('DECK.q()') > .85 else warn)(f'picture quality kept at {pg.evaluate("DECK.q()"):.2f}'); b.close()
 for e in dict.fromkeys(errs): (fail if not e.startswith('warning') else warn)('console ' + e)
 for u in dict.fromkeys(net): fail('the deck must work offline, it asked for ' + u)
 mb = (deck / 'dist/Show.html').stat().st_size / 1e6; (ok if mb < 60 else warn)(f'Show.html {mb:.1f} MB')

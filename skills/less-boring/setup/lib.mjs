@@ -12,7 +12,7 @@ export const saveConfig = c => { fs.mkdirSync(HOME, { recursive: true }); fs.wri
 export const root = () => path.resolve(process.env.LESS_BORING_ROOT || config().root || path.join(os.homedir(), 'less-boring-decks'));
 export const env = () => { // the private tools come first, only for the processes that start here
   const e = { ...process.env }, k = Object.keys(e).find(x => x.toUpperCase() === 'PATH') || 'PATH'; e[k] = [path.dirname(process.execPath), at('bin'), e[k] || ''].join(path.delimiter);
-  return { ...e, LESS_BORING_HOME: HOME, LESS_BORING_ROOT: root(), PLAYWRIGHT_BROWSERS_PATH: at('browsers'), PLAYWRIGHT_SKIP_BROWSER_GC: '1', PYTHONUTF8: '1', PYTHONIOENCODING: 'utf-8', PYTHONDONTWRITEBYTECODE: '1', HF_HUB_DISABLE_TELEMETRY: '1', HF_HUB_DISABLE_SYMLINKS_WARNING: '1', npm_config_update_notifier: 'false' };
+  return { ...e, LESS_BORING_HOME: HOME, LESS_BORING_ROOT: root(), PLAYWRIGHT_BROWSERS_PATH: at('browsers'), PLAYWRIGHT_SKIP_BROWSER_GC: '1', PLAYWRIGHT_NODEJS_PATH: process.execPath, PYTHONUTF8: '1', PYTHONIOENCODING: 'utf-8', PYTHONDONTWRITEBYTECODE: '1', HF_HUB_DISABLE_TELEMETRY: '1', HF_HUB_DISABLE_SYMLINKS_WARNING: '1', npm_config_update_notifier: 'false' };
 };
 export const run = (cmd, args, o = {}) => new Promise(done => { // shows what the tool prints, never opens a window
   const p = spawn(cmd, args, { stdio: o.quiet ? ['ignore', 'pipe', 'pipe'] : 'inherit', windowsHide: true, env: { ...env(), ...o.env }, cwd: o.cwd, shell: o.shell || false }); let out = '';
