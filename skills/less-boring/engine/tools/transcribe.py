@@ -1,5 +1,6 @@
 """The speaker's own words from a recording or a video, on this computer. python transcribe.py file [file ...] [--lang he] [--out folder] [--check]   writes <name>.txt with times, split at the pauses, into the current folder and never next to the recording. Nothing is played and nothing is uploaded."""
 import sys, os, subprocess, pathlib, tempfile, json
+os.environ['LESS_BORING_FAST'] = '1' # normal priority on a third of the cores: at low priority on a busy computer 14 seconds of speech took 20 minutes, this way 43 seconds
 sys.path.insert(0, str(pathlib.Path(__file__).parent)); import quiet
 sys.stdout.reconfigure(encoding='utf-8'); A = sys.argv[1:]; lang = 'he'
 if '--lang' in A: k = A.index('--lang'); lang = A[k + 1]; del A[k:k + 2]
@@ -23,7 +24,13 @@ def hear(wav): # the graphics card is about three times faster, the processor is
         except Exception as e: model = None; err = e
     sys.exit(f'the speech model did not run ({str(err)[:160]}). repair: lb setup')
 model = None
-if '--check' in A: load('cpu'); print('Hebrew model ready,', 'graphics card' if cuda() else 'processor'); sys.exit(0)
+if '--check' in A: # reads a real sound file from start to end, loading the model alone does not prove that a recording works
+    import wave, math, struct
+    with tempfile.TemporaryDirectory() as t:
+        w = pathlib.Path(t) / 'a.wav'
+        with wave.open(str(w), 'wb') as o: o.setnchannels(1); o.setsampwidth(2); o.setframerate(16000); o.writeframes(b''.join(struct.pack('<h', int(3000 * math.sin(i * .17))) for i in range(16000)))
+        hear(str(w))
+    print('a test sound was read,', 'graphics card' if cuda() else 'processor'); sys.exit(0)
 for f in map(pathlib.Path, A):
     with tempfile.TemporaryDirectory() as t:
         w = pathlib.Path(t) / 'a.wav'; subprocess.run(['ffmpeg', '-v', 'error', '-nostdin', '-y', '-i', str(f), '-vn', '-ac', '1', '-ar', '16000', str(w)], check=True, creationflags=0x08000000 if sys.platform == 'win32' else 0)
