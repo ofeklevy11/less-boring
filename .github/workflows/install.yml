@@ -1,0 +1,37 @@
+name: install
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  clean-machine:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: windows-latest, voice: --no-voice }
+          - { os: macos-latest, voice: '' }
+          - { os: macos-15-intel, voice: --no-voice }
+          - { os: ubuntu-latest, voice: --no-voice }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - name: system libraries for the browser
+        if: runner.os == 'Linux'
+        run: sudo npx -y playwright install-deps chromium
+      - name: install (Windows)
+        if: runner.os == 'Windows'
+        shell: powershell
+        run: .\install.ps1 ${{ matrix.voice }}
+      - name: install (macOS, Linux)
+        if: runner.os != 'Windows'
+        run: sh install.sh ${{ matrix.voice }}
+      - name: second run has nothing left to do
+        shell: bash
+        run: '"$HOME/.less-boring/bin/lb" setup ${{ matrix.voice }} | tee again.txt && [ "$(grep -c ": ready" again.txt)" -ge 5 ]'
+      - name: the example deck builds
+        shell: bash
+        run: '"$HOME/.less-boring/bin/lb" demo --no-open'
