@@ -26,6 +26,7 @@ async function step(name, ready, work, optional) {
 const stamp = (k, v) => ({ is: () => config().ready?.[k] === v, set: () => saveConfig({ ready: { ...config().ready, [k]: v } }) }), hash = f => crypto.createHash('sha256').update(fs.readFileSync(f)).digest('hex').slice(0, 16);
 if (opt('--root')) saveConfig({ root: path.resolve(opt('--root')) });
 say(`less-boring ${VERSION}. Everything goes into ${HOME}, no admin rights needed.`);
+if (process.platform === 'darwin' && parseInt(os.release()) < 23) { say('STOPPED, nothing was installed: this needs macOS 14 or newer. Update the Mac and run the same command again.'); process.exit(1); } // release 23 is macOS 14
 
 // 1. the skill itself, for every agent that lives on this computer
 const only = opt('--only'), H = os.homedir(), has = c => !quiet(WIN ? 'where.exe' : 'which', [c]).status, to = [];
@@ -54,7 +55,7 @@ await step('3D engine and fonts', () => npm.is() && ['three', 'esbuild'].every(x
 
 // 3. a private Python with the picture tools
 const core = path.join(SKILL, 'setup/core.lock'), py = stamp('core', hash(core)), uv = at('bin', WIN ? 'uv.exe' : 'uv'), uvEnv = { UV_PYTHON_INSTALL_DIR: at('python-base'), UV_CACHE_DIR: at('cache'), UV_NO_CONFIG: '1', VIRTUAL_ENV: at('python') };
-const pip = f => must(uv, ['pip', 'install', '--python', PY, '--require-hashes', '-r', f], { env: uvEnv });
+const pip = f => must(uv, ['pip', 'install', '--python', PY, '--only-binary', ':all:', '--require-hashes', '-r', f], { env: uvEnv });
 await step('Python tools', () => py.is() && fs.existsSync(PY), async () => {
   if (!UV) throw new Error(`no Python build for ${process.platform} ${process.arch}`);
   if (!quiet(uv, ['--version']).stdout?.includes(UV_V)) {

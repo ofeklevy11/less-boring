@@ -1,3 +1,6 @@
 faster-whisper==1.2.1
 # 19 removed an option that faster-whisper 1.2.1 uses, so no recording could be read
 av<19
+# the last version that was also made for Macs with an Intel chip
+onnxruntime==1.23.2 ; sys_platform == 'darwin' and platform_machine == 'x86_64'
+onnxruntime>=1.32 ; sys_platform != 'darwin' or platform_machine != 'x86_64'

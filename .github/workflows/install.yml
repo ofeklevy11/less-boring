@@ -12,6 +12,7 @@ jobs:
         include:
           - { os: windows-latest, name: windows }
           - { os: macos-latest, name: mac-apple }
+          - { os: macos-14, name: mac-14 }
           - { os: macos-15-intel, name: mac-intel }
           - { os: ubuntu-latest, name: linux }
     runs-on: ${{ matrix.os }}

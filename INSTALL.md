@@ -6,6 +6,8 @@
 
 In the user's language: this installs the skill and all of its tools into their own user folder, about 3 GB, usually around 10 minutes, no admin password. Most of the size is a speech model that turns recordings into text on their own computer.
 
+Works on Windows 10 or 11, macOS 14 or newer (Apple or Intel chip) and Linux.
+
 If they are short on space or on a slow connection, offer `--no-voice` (about 1 GB). Everything works except turning recordings into text. It can be added later with `lb setup`.
 
 ## 2. Run one command, in the background

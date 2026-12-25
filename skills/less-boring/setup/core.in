@@ -1,5 +1,7 @@
 playwright
 pillow
 numpy
-opencv-python-headless
+# newer versions exist only for macOS 15, and then an older Mac would try to build it for an hour
+opencv-python-headless==5.0.0.93 ; sys_platform == 'darwin'
+opencv-python-headless>=5.1 ; sys_platform != 'darwin'
 imageio-ffmpeg
